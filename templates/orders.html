@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_macros.html" import table %}
+
+{% block content %}
+<section class="card">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">订单页面</p>
+      <h2>连接查询与购买操作</h2>
+    </div>
+    <form class="inline-form" method="get">
+      <label>查询
+        <select name="filter">
+          <option value="all" {% if query_key == 'all' %}selected{% endif %}>订单列表</option>
+          <option value="sold_buyer" {% if query_key == 'sold_buyer' %}selected{% endif %}>已售商品及买家姓名</option>
+          <option value="order_detail" {% if query_key == 'order_detail' %}selected{% endif %}>每个订单详情</option>
+          <option value="u001_check" {% if query_key == 'u001_check' %}selected{% endif %}>u001 商品购买情况</option>
+        </select>
+      </label>
+      <button type="submit">执行查询</button>
+    </form>
+  </div>
+  <h3>{{ payload.title }}</h3>
+  {{ table(payload.columns, payload.rows) }}
+</section>
+
+<section class="card">
+  <h3>购买商品</h3>
+  <form method="post" action="{{ url_for('admin_orders_purchase') }}" class="stack-form narrow">
+    <input type="hidden" name="return_filter" value="{{ query_key }}">
+    <label>商品ID<input name="item_id" required></label>
+    <label>买家ID<input name="buyer_id" required></label>
+    <label>日期<input name="order_date" type="date"></label>
+    <button type="submit">购买</button>
+  </form>
+</section>
+
+<section class="card">
+  <h3>订单管理与还原</h3>
+  <p class="muted">还原会删除订单记录，并将对应商品恢复为未购买状态。</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>订单ID</th>
+          <th>时间</th>
+          <th>商品</th>
+          <th>买家</th>
+          <th>卖家</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in management_rows %}
+        <tr>
+          <td>{{ row.order_id }}</td>
+          <td>{{ row.order_date }}</td>
+          <td>{{ row.item_name }} ({{ row.item_id }})</td>
+          <td>{{ row.buyer_name }} ({{ row.buyer_id }})</td>
+          <td>{{ row.seller_name }} ({{ row.seller_id }})</td>
+          <td>
+            <form method="post" action="{{ url_for('admin_orders_restore') }}">
+              <input type="hidden" name="order_id" value="{{ row.order_id }}">
+              <button type="submit">还原订单</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6">暂无订单。</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "market/base.html" %}
+
+{% block content %}
+<section class="panel detail-panel">
+  <div class="detail-grid">
+    <div>
+      {% if item.image_path %}
+        <img src="{{ item.image_path }}" alt="{{ item.item_name }}" class="detail-image">
+      {% else %}
+        <div class="detail-image empty-cover">暂无图片</div>
+      {% endif %}
+    </div>
+    <div>
+      <p class="eyebrow">商品详情</p>
+      <h2>{{ item.item_name }}</h2>
+      <p class="muted">{{ item.category }} · 卖家 {{ item.seller_name }} ({{ item.seller_id }})</p>
+      <p class="desc">{{ item.seller_description }}</p>
+      <p class="detail-price">￥{{ "%.2f"|format(item.price) }}</p>
+      <p class="muted">
+        审核状态：
+        {% if item.approval_status == 'approved' %}已通过{% elif item.approval_status == 'pending' %}待审核{% else %}已驳回{% endif %}
+        ，销售状态：{% if item.status == 0 %}未售出{% else %}已售出{% endif %}
+      </p>
+
+      {% if actor.role == 'buyer' and item.status == 0 and item.approval_status == 'approved' %}
+      <form method="post" action="{{ url_for('portal_buyer_purchase') }}" class="action-row detail-action">
+        <input type="hidden" name="item_id" value="{{ item.item_id }}">
+        <input type="date" name="order_date">
+        <button type="submit">立即购买</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

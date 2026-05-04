@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title or "后台管理 - 校园二手交易平台" }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Admin Console</p>
+        <h1>后台管理系统</h1>
+      </div>
+      <nav class="nav">
+        <a href="{{ url_for('home') }}">首页</a>
+        <a href="{{ url_for('admin_home') }}">后台首页</a>
+        <a href="{{ url_for('admin_items') }}">商品</a>
+        <a href="{{ url_for('admin_users') }}">用户</a>
+        <a href="{{ url_for('admin_orders') }}">订单</a>
+        <a href="{{ url_for('admin_audit') }}">审核</a>
+        <a href="{{ url_for('admin_analytics') }}">分析</a>
+        <a href="{{ url_for('admin_security') }}">说明</a>
+        <a href="{{ url_for('portal_home') }}">前台用户层</a>
+      </nav>
+    </header>
+
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

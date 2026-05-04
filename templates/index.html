@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import table %}
+
+{% block content %}
+<section class="hero card">
+  <div>
+    <p class="eyebrow">数据库大作业</p>
+    <h2>可直接浏览、查询、增删改、购买的二手交易系统</h2>
+    <p class="muted">SQLite 持久化存储，页面刷新后数据保持不变。</p>
+  </div>
+  <div class="hero-grid">
+    <div class="stat">
+      <span>商品总数</span>
+      <strong>{{ payload.total_items }}</strong>
+    </div>
+    <div class="stat">
+      <span>未售出</span>
+      <strong>{{ payload.unsold_items }}</strong>
+    </div>
+    <div class="stat">
+      <span>已售出</span>
+      <strong>{{ payload.sold_items }}</strong>
+    </div>
+    <div class="stat">
+      <span>用户 / 订单</span>
+      <strong>{{ payload.users }} / {{ payload.orders }}</strong>
+    </div>
+    <div class="stat">
+      <span>待审核商品</span>
+      <strong>{{ payload.pending_items }}</strong>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h3>快速入口</h3>
+  <div class="link-grid">
+    <a class="link-card" href="{{ url_for('admin_items') }}">商品管理与查询</a>
+    <a class="link-card" href="{{ url_for('admin_users') }}">用户列表</a>
+    <a class="link-card" href="{{ url_for('admin_orders') }}">订单与购买</a>
+    <a class="link-card" href="{{ url_for('admin_audit') }}">商品审核中心</a>
+    <a class="link-card" href="{{ url_for('admin_analytics') }}">聚合、分组、视图</a>
+    <a class="link-card" href="{{ url_for('portal_home') }}">进入前台用户层</a>
+  </div>
+</section>
+
+<section class="card">
+  <h3>数据说明</h3>
+  <ul class="notes">
+    <li>商品状态：0 表示未售出，1 表示已售出。</li>
+    <li>购买操作会同时写入订单并更新商品状态。</li>
+    <li>页面中的查询全部直接读取数据库。</li>
+  </ul>
+</section>
+{% endblock %}

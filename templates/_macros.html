@@ -1,0 +1,28 @@
+{% macro table(columns, rows, empty_text='暂无数据') -%}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        {% for key, label in columns %}
+          <th>{{ label }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% if rows %}
+        {% for row in rows %}
+          <tr>
+            {% for key, label in columns %}
+              <td>{{ row[key] if row[key] not in [none, ''] else '—' }}</td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="{{ columns|length }}">{{ empty_text }}</td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}

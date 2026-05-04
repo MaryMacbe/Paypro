@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>前台注册</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='market.css') }}">
+</head>
+<body>
+  <div class="auth-shell">
+    <section class="auth-card">
+      <h1>前台注册</h1>
+      <p class="muted">注册后可登录并上传商品。</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-wrap">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      <form method="post" action="{{ url_for('portal_register_post') }}" class="stack-form">
+        <label>用户ID<input name="user_id" required placeholder="例如 u005"></label>
+        <label>用户名<input name="user_name" required></label>
+        <label>电话<input name="phone" placeholder="可选"></label>
+        <label>密码<input type="password" name="password" required minlength="6"></label>
+        <button type="submit">注册</button>
+      </form>
+      <p class="muted">已有账号？<a href="{{ url_for('portal_login') }}">去登录</a></p>
+      <p class="muted"><a href="{{ url_for('home') }}">返回系统入口</a></p>
+    </section>
+  </div>
+</body>
+</html>

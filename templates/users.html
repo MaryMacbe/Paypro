@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import table %}
+
+{% block content %}
+<section class="card">
+  <p class="eyebrow">用户页面</p>
+  <h2>用户列表</h2>
+  {{ table(payload.columns, payload.rows) }}
+</section>
+
+<section class="card">
+  <h3>发布商品最多的用户</h3>
+  <div class="stat-row">
+    <div class="stat">
+      <span>用户ID</span>
+      <strong>{{ top.user_id }}</strong>
+    </div>
+    <div class="stat">
+      <span>用户名</span>
+      <strong>{{ top.user_name }}</strong>
+    </div>
+    <div class="stat">
+      <span>发布数量</span>
+      <strong>{{ top.item_count }}</strong>
+    </div>
+  </div>
+</section>
+{% endblock %}

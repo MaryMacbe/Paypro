@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>校园二手交易平台</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Campus Trade Platform</p>
+        <h1>校园二手交易平台</h1>
+      </div>
+    </header>
+    <main class="content">
+      <section class="hero card">
+        <div>
+          <p class="eyebrow">系统入口</p>
+          <h2>前台用户层与后台管理层分离</h2>
+          <p class="muted">买家和卖家使用前台页面完成浏览、发布、购买；管理员在后台执行查询与管理。</p>
+          <div class="portal-actions">
+            <a class="link-card" href="{{ url_for('portal_home') }}">用户界面</a>
+            <a class="link-card" href="{{ url_for('admin_home') }}">进入后台管理层</a>
+          </div>
+        </div>
+        <div class="hero-grid">
+          <div class="stat">
+            <span>商品总数</span>
+            <strong>{{ payload.total_items }}</strong>
+          </div>
+          <div class="stat">
+            <span>在售 / 已售</span>
+            <strong>{{ payload.unsold_items }} / {{ payload.sold_items }}</strong>
+          </div>
+          <div class="stat">
+            <span>用户总数</span>
+            <strong>{{ payload.users }}</strong>
+          </div>
+          <div class="stat">
+            <span>订单总数</span>
+            <strong>{{ payload.orders }}</strong>
+          </div>
+          <div class="stat">
+            <span>待审核商品</span>
+            <strong>{{ payload.pending_items }}</strong>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

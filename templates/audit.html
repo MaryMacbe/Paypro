@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card">
+  <p class="eyebrow">审核中心</p>
+  <h2>卖家上传商品审核</h2>
+  <p class="muted">前台卖家上传后，商品会进入待审核状态。审核通过后才会在前台上架。</p>
+</section>
+
+<section class="card">
+  <h3>待审核列表</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>商品ID</th>
+          <th>商品名</th>
+          <th>分类</th>
+          <th>价格</th>
+          <th>卖家</th>
+          <th>描述</th>
+          <th>图片</th>
+          <th>提交时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.item_id }}</td>
+          <td>{{ row.item_name }}</td>
+          <td>{{ row.category }}</td>
+          <td>{{ row.price }}</td>
+          <td>{{ row.seller_name }} ({{ row.seller_id }})</td>
+          <td>{{ row.seller_description }}</td>
+          <td>
+            {% if row.image_path %}
+              <a href="{{ row.image_path }}" target="_blank">查看图片</a>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td>{{ row.submitted_at }}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin_audit_review') }}" class="stack-form">
+              <input type="hidden" name="item_id" value="{{ row.item_id }}">
+              <input type="text" name="comment" placeholder="审核备注（可选）">
+              <div class="inline-form">
+                <button type="submit" name="action" value="approve">通过</button>
+                <button type="submit" name="action" value="reject">驳回</button>
+              </div>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9">当前没有待审核商品。</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

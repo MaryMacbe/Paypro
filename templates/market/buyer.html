@@ -1,0 +1,81 @@
+{% extends "market/base.html" %}
+
+{% block content %}
+<section class="market-hero">
+  <div>
+    <p class="eyebrow">买家首页</p>
+    <h2>{{ actor.user_name }}，发现你可能感兴趣的校园好物</h2>
+    <p>商品卡片支持直接下单，购买时会自动以当前买家身份写入订单。</p>
+  </div>
+  <div class="chips">
+    {% for tag in recommend.hot_tags %}
+      <span># {{ tag.category }} {{ tag.count }}</span>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="note-grid">
+  {% for item in feed %}
+    <article class="note-card">
+      <a class="cover-link" href="{{ url_for('portal_item_detail', item_id=item.item_id) }}">
+        {% if item.image_path %}
+          <img src="{{ item.image_path }}" alt="{{ item.item_name }}" class="note-cover">
+        {% else %}
+          <div class="note-cover empty-cover">暂无图片</div>
+        {% endif %}
+      </a>
+      <div class="note-head">
+        <span class="avatar">{{ item.seller_name[0] if item.seller_name else 'S' }}</span>
+        <div>
+          <h3><a href="{{ url_for('portal_item_detail', item_id=item.item_id) }}">{{ item.item_name }}</a></h3>
+          <p>{{ item.seller_name }} · {{ item.seller_id }}</p>
+        </div>
+      </div>
+      <p class="tag">{{ item.category }}</p>
+      <p class="desc">{{ item.seller_description }}</p>
+      <div class="price-row">
+        <strong>￥{{ "%.2f"|format(item.price) }}</strong>
+      </div>
+      <form method="post" action="{{ url_for('portal_buyer_purchase') }}" class="action-row">
+        <input type="hidden" name="item_id" value="{{ item.item_id }}">
+        <input type="date" name="order_date">
+        <button type="submit">立即购买</button>
+      </form>
+    </article>
+  {% else %}
+    <p class="empty">暂无可购买商品。</p>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <h3>我的购买记录</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>订单ID</th>
+          <th>日期</th>
+          <th>商品</th>
+          <th>分类</th>
+          <th>价格</th>
+          <th>卖家</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in my_orders %}
+        <tr>
+          <td>{{ row.order_id }}</td>
+          <td>{{ row.order_date }}</td>
+          <td>{{ row.item_name }}</td>
+          <td>{{ row.category }}</td>
+          <td>￥{{ "%.2f"|format(row.price or 0) }}</td>
+          <td>{{ row.seller_name }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">暂无购买记录</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

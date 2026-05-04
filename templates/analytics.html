@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import table %}
+
+{% block content %}
+<section class="card">
+  <p class="eyebrow">聚合与视图</p>
+  <h2>统计、分组和视图展示</h2>
+  <div class="stat-row">
+    <div class="stat"><span>商品总数</span><strong>{{ payload.total_items }}</strong></div>
+    <div class="stat"><span>平均价格</span><strong>{{ payload.avg_price }}</strong></div>
+    <div class="stat"><span>最多发布用户</span><strong>{{ payload.top.user_name }}</strong></div>
+  </div>
+</section>
+
+<section class="grid-2">
+  <div class="card">
+    <h3>每类商品数量</h3>
+    {{ table([("category", "分类"), ("item_count", "数量")], payload.category_rows) }}
+  </div>
+  <div class="card">
+    <h3>{{ payload.sold_view.title }}</h3>
+    {{ table(payload.sold_view.columns, payload.sold_view.rows) }}
+  </div>
+</section>
+
+<section class="card">
+  <h3>{{ payload.unsold_view.title }}</h3>
+  {{ table(payload.unsold_view.columns, payload.unsold_view.rows) }}
+</section>
+{% endblock %}

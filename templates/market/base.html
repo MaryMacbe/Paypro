@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title or "前台用户层" }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='market.css') }}">
+</head>
+<body>
+  <div class="market-app">
+    <header class="market-topbar">
+      <div class="brand">
+        <p>Campus Trend Market</p>
+        <h1>校园闲置集市</h1>
+      </div>
+      <nav class="market-nav">
+        <a href="{{ url_for('portal_buyer') }}" class="{% if actor.role == 'buyer' %}active{% endif %}">买家页</a>
+        <a href="{{ url_for('portal_seller') }}" class="{% if actor.role == 'seller' %}active{% endif %}">卖家页</a>
+        <a href="{{ url_for('admin_home') }}">后台管理</a>
+      </nav>
+      <div class="account-box">
+        <p>{{ actor.user_name }} ({{ actor.user_id }})</p>
+        <form class="switcher" method="post" action="{{ url_for('portal_switch_role') }}">
+          <input type="hidden" name="return_to" value="{{ current_view }}">
+          <select name="role">
+            <option value="buyer" {% if actor.role == 'buyer' %}selected{% endif %}>买家</option>
+            <option value="seller" {% if actor.role == 'seller' %}selected{% endif %}>卖家</option>
+          </select>
+          <button type="submit">切换角色</button>
+        </form>
+        <form method="post" action="{{ url_for('portal_logout') }}">
+          <button type="submit" class="ghost-btn">退出登录</button>
+        </form>
+      </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="flash-wrap">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+
+    <main class="market-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>
