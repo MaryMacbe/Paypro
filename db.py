@@ -6,10 +6,10 @@ from typing import Iterable
 
 
 DEFAULT_USERS = [
-    {"user_id": "u001", "user_name": "ZhangSan", "phone": "13800000001"},
-    {"user_id": "u002", "user_name": "LiSi", "phone": "13800000002"},
-    {"user_id": "u003", "user_name": "WangWu", "phone": None},
-    {"user_id": "u004", "user_name": None, "phone": "13800000004"},
+    {"user_id": "u001", "user_name": "ZhangSan", "phone": "13800000001", "is_admin": 1},
+    {"user_id": "u002", "user_name": "LiSi", "phone": "13800000002", "is_admin": 0},
+    {"user_id": "u003", "user_name": "WangWu", "phone": None, "is_admin": 0},
+    {"user_id": "u004", "user_name": None, "phone": "13800000004", "is_admin": 0},
 ]
 
 DEFAULT_ITEMS = [
@@ -45,7 +45,8 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS "user" (
     user_id TEXT PRIMARY KEY,
     user_name TEXT,
-    phone TEXT
+    phone TEXT,
+    is_admin INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1))
 );
 
 CREATE TABLE IF NOT EXISTS user_auth (
@@ -179,6 +180,11 @@ def initialize_database(db_path: str) -> None:
 
 
 def _ensure_schema_evolution(conn: sqlite3.Connection) -> None:
+    user_cols = _table_columns(conn, "user")
+    if "is_admin" not in user_cols:
+        conn.execute('ALTER TABLE "user" ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1))')
+    conn.execute('UPDATE "user" SET is_admin = 0 WHERE is_admin IS NULL')
+
     item_cols = _table_columns(conn, "item")
     additions = [
         ("approval_status", "TEXT NOT NULL DEFAULT 'approved'"),
@@ -229,7 +235,7 @@ def _table_count(conn: sqlite3.Connection, table_name: str) -> int:
 def _seed_database(conn: sqlite3.Connection) -> None:
     with conn:
         conn.executemany(
-            'INSERT INTO "user" (user_id, user_name, phone) VALUES (:user_id, :user_name, :phone)',
+            'INSERT INTO "user" (user_id, user_name, phone, is_admin) VALUES (:user_id, :user_name, :phone, :is_admin)',
             DEFAULT_USERS,
         )
         conn.executemany(

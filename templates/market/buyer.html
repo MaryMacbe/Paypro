@@ -1,11 +1,11 @@
-{% extends "market/base.html" %}
+﻿{% extends "market/base.html" %}
 
 {% block content %}
 <section class="market-hero">
   <div>
     <p class="eyebrow">买家首页</p>
     <h2>{{ actor.user_name }}，发现你可能感兴趣的校园好物</h2>
-    <p>商品卡片支持直接下单，购买时会自动以当前买家身份写入订单。</p>
+    <p>支持直接下单，订单会自动关联当前登录买家。</p>
   </div>
   <div class="chips">
     {% for tag in recommend.hot_tags %}
@@ -34,7 +34,7 @@
       <p class="tag">{{ item.category }}</p>
       <p class="desc">{{ item.seller_description }}</p>
       <div class="price-row">
-        <strong>￥{{ "%.2f"|format(item.price) }}</strong>
+        <strong>¥{{ "%.2f"|format(item.price) }}</strong>
       </div>
       <form method="post" action="{{ url_for('portal_buyer_purchase') }}" class="action-row">
         <input type="hidden" name="item_id" value="{{ item.item_id }}">
@@ -68,7 +68,7 @@
           <td>{{ row.order_date }}</td>
           <td>{{ row.item_name }}</td>
           <td>{{ row.category }}</td>
-          <td>￥{{ "%.2f"|format(row.price or 0) }}</td>
+          <td>¥{{ "%.2f"|format(row.price or 0) }}</td>
           <td>{{ row.seller_name }}</td>
         </tr>
         {% else %}

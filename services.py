@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from datetime import date
 
@@ -9,15 +9,15 @@ def _parse_price(raw_price: str) -> float:
     try:
         price = float(raw_price)
     except ValueError as exc:
-        raise ValueError("价格必须是数字") from exc
+        raise ValueError("price must be a number") from exc
     if price < 0:
-        raise ValueError("价格不能为负数")
+        raise ValueError("price cannot be negative")
     return price
 
 
 def _ensure_text(value: str, field_name: str) -> str:
     if not value:
-        raise ValueError(f"{field_name}不能为空")
+        raise ValueError(f"{field_name} cannot be empty")
     return value
 
 
@@ -36,11 +36,11 @@ def _generate_order_id(conn) -> str:
 
 
 def register_user(conn, user_id: str, user_name: str, phone: str | None, password: str) -> None:
-    user_id = _ensure_text(user_id.strip(), "用户ID")
-    user_name = _ensure_text(user_name.strip(), "用户名")
-    password = _ensure_text(password.strip(), "密码")
+    user_id = _ensure_text(user_id.strip(), "user id")
+    user_name = _ensure_text(user_name.strip(), "user name")
+    password = _ensure_text(password.strip(), "password")
     if len(password) < 6:
-        raise ValueError("密码至少 6 位")
+        raise ValueError("password must contain at least 6 characters")
 
     phone_clean = phone.strip() if phone else None
     password_hash = generate_password_hash(password)
@@ -60,7 +60,7 @@ def register_user(conn, user_id: str, user_name: str, phone: str | None, passwor
 
         existing_auth = conn.execute("SELECT user_id FROM user_auth WHERE user_id = ?", (user_id,)).fetchone()
         if existing_auth is not None:
-            raise ValueError("该用户已注册，请直接登录")
+            raise ValueError("user already registered")
 
         conn.execute(
             "INSERT INTO user_auth (user_id, password_hash) VALUES (?, ?)",
@@ -69,12 +69,33 @@ def register_user(conn, user_id: str, user_name: str, phone: str | None, passwor
 
 
 def authenticate_user(conn, user_id: str, password: str) -> bool:
-    user_id = _ensure_text(user_id.strip(), "用户ID")
-    password = _ensure_text(password.strip(), "密码")
+    user_id = _ensure_text(user_id.strip(), "user id")
+    password = _ensure_text(password.strip(), "password")
     row = conn.execute("SELECT password_hash FROM user_auth WHERE user_id = ?", (user_id,)).fetchone()
     if row is None:
         return False
     return check_password_hash(row["password_hash"], password)
+
+
+def update_user_profile(conn, user_id: str, user_name: str, phone: str | None, is_admin: int | None = None) -> None:
+    user_id = _ensure_text(user_id.strip(), "user id")
+    user_name = _ensure_text(user_name.strip(), "user name")
+    phone_clean = phone.strip() if phone else None
+    is_admin_value = None if is_admin is None else (1 if int(is_admin) == 1 else 0)
+
+    with conn:
+        if is_admin_value is None:
+            cur = conn.execute(
+                'UPDATE "user" SET user_name = ?, phone = ? WHERE user_id = ?',
+                (user_name, phone_clean, user_id),
+            )
+        else:
+            cur = conn.execute(
+                'UPDATE "user" SET user_name = ?, phone = ?, is_admin = ? WHERE user_id = ?',
+                (user_name, phone_clean, is_admin_value, user_id),
+            )
+        if cur.rowcount == 0:
+            raise ValueError("user not found")
 
 
 def create_item(
@@ -88,13 +109,13 @@ def create_item(
     image_path: str | None = None,
     approval_status: str = "approved",
 ) -> str:
-    item_name = _ensure_text(item_name, "商品名")
-    seller_id = _ensure_text(seller_id or "", "卖家ID")
+    item_name = _ensure_text(item_name, "item name")
+    seller_id = _ensure_text(seller_id or "", "seller id")
     price_value = _parse_price(price)
     item_id = item_id or _generate_item_id(conn)
 
     if approval_status not in {"pending", "approved", "rejected"}:
-        raise ValueError("非法审核状态")
+        raise ValueError("invalid approval status")
 
     with conn:
         conn.execute(
@@ -145,16 +166,16 @@ def submit_item_for_review(
 
 
 def review_item_submission(conn, item_id: str, action: str, comment: str | None = None) -> None:
-    item_id = _ensure_text(item_id, "商品ID")
-    action = _ensure_text(action, "审核动作")
+    item_id = _ensure_text(item_id, "item id")
+    action = _ensure_text(action, "review action")
     if action not in {"approve", "reject"}:
-        raise ValueError("审核动作必须是 approve 或 reject")
+        raise ValueError("review action must be approve or reject")
 
     target_status = "approved" if action == "approve" else "rejected"
     with conn:
         row = conn.execute("SELECT item_id FROM item WHERE item_id = ?", (item_id,)).fetchone()
         if row is None:
-            raise ValueError("未找到该商品")
+            raise ValueError("item not found")
         conn.execute(
             """
             UPDATE item
@@ -168,23 +189,70 @@ def review_item_submission(conn, item_id: str, action: str, comment: str | None 
 
 
 def update_item_price(conn, item_id: str, price: str) -> None:
-    item_id = _ensure_text(item_id, "商品ID")
+    item_id = _ensure_text(item_id, "item id")
     price_value = _parse_price(price)
     with conn:
         cur = conn.execute("UPDATE item SET price = ? WHERE item_id = ?", (price_value, item_id))
         if cur.rowcount == 0:
-            raise ValueError("未找到该商品")
+            raise ValueError("item not found")
+
+
+def update_item_details(
+    conn,
+    item_id: str,
+    item_name: str,
+    category: str | None,
+    price: str,
+    seller_id: str,
+    seller_description: str | None,
+    image_path: str | None,
+    approval_status: str,
+) -> None:
+    item_id = _ensure_text(item_id.strip(), "item id")
+    item_name = _ensure_text(item_name.strip(), "item name")
+    seller_id = _ensure_text(seller_id.strip(), "seller id")
+    price_value = _parse_price(price)
+    if approval_status not in {"pending", "approved", "rejected"}:
+        raise ValueError("invalid approval status")
+
+    with conn:
+        cur = conn.execute(
+            """
+            UPDATE item
+            SET
+                item_name = ?,
+                category = ?,
+                price = ?,
+                seller_id = ?,
+                seller_description = ?,
+                image_path = ?,
+                approval_status = ?
+            WHERE item_id = ?
+            """,
+            (
+                item_name,
+                category,
+                price_value,
+                seller_id,
+                seller_description,
+                image_path,
+                approval_status,
+                item_id,
+            ),
+        )
+        if cur.rowcount == 0:
+            raise ValueError("item not found")
 
 
 def delete_unsold_item(conn, item_id: str) -> None:
-    item_id = _ensure_text(item_id, "商品ID")
+    item_id = _ensure_text(item_id, "item id")
     conn.execute("BEGIN IMMEDIATE")
     try:
         row = conn.execute("SELECT status FROM item WHERE item_id = ?", (item_id,)).fetchone()
         if row is None:
-            raise ValueError("未找到该商品")
+            raise ValueError("item not found")
         if int(row["status"]) == 1:
-            raise ValueError("已售出商品不能删除")
+            raise ValueError("sold item cannot be deleted")
         conn.execute("DELETE FROM item WHERE item_id = ?", (item_id,))
         conn.commit()
     except Exception:
@@ -193,8 +261,8 @@ def delete_unsold_item(conn, item_id: str) -> None:
 
 
 def purchase_item(conn, item_id: str, buyer_id: str, order_date: str | None = None) -> str:
-    item_id = _ensure_text(item_id, "商品ID")
-    buyer_id = _ensure_text(buyer_id, "买家ID")
+    item_id = _ensure_text(item_id, "item id")
+    buyer_id = _ensure_text(buyer_id, "buyer id")
     order_date = order_date or date.today().isoformat()
 
     conn.execute("BEGIN IMMEDIATE")
@@ -204,18 +272,18 @@ def purchase_item(conn, item_id: str, buyer_id: str, order_date: str | None = No
             (item_id,),
         ).fetchone()
         if item is None:
-            raise ValueError("未找到该商品")
+            raise ValueError("item not found")
         if int(item["status"]) == 1:
-            raise ValueError("该商品已售出，不能再次购买")
+            raise ValueError("item already sold")
         if item["approval_status"] != "approved":
-            raise ValueError("该商品尚未审核通过，不能购买")
+            raise ValueError("item is not approved")
 
         buyer = conn.execute('SELECT user_id FROM "user" WHERE user_id = ?', (buyer_id,)).fetchone()
         if buyer is None:
-            raise ValueError("未找到该买家")
+            raise ValueError("buyer not found")
 
         if conn.execute("SELECT 1 FROM orders WHERE item_id = ?", (item_id,)).fetchone() is not None:
-            raise ValueError("该商品已经存在订单")
+            raise ValueError("order for this item already exists")
 
         order_id = _generate_order_id(conn)
         conn.execute(
@@ -231,12 +299,12 @@ def purchase_item(conn, item_id: str, buyer_id: str, order_date: str | None = No
 
 
 def restore_order(conn, order_id: str) -> None:
-    order_id = _ensure_text(order_id, "订单ID")
+    order_id = _ensure_text(order_id, "order id")
     conn.execute("BEGIN IMMEDIATE")
     try:
         row = conn.execute("SELECT item_id FROM orders WHERE order_id = ?", (order_id,)).fetchone()
         if row is None:
-            raise ValueError("未找到该订单")
+            raise ValueError("order not found")
         item_id = row["item_id"]
         conn.execute("DELETE FROM orders WHERE order_id = ?", (order_id,))
         if item_id:
@@ -268,33 +336,85 @@ def create_item_by_seller(
 
 
 def update_item_price_by_seller(conn, item_id: str, price: str, seller_id: str) -> None:
-    item_id = _ensure_text(item_id, "商品ID")
-    seller_id = _ensure_text(seller_id, "卖家ID")
+    item_id = _ensure_text(item_id, "item id")
+    seller_id = _ensure_text(seller_id, "seller id")
     price_value = _parse_price(price)
 
     with conn:
         row = conn.execute("SELECT seller_id FROM item WHERE item_id = ?", (item_id,)).fetchone()
         if row is None:
-            raise ValueError("未找到该商品")
+            raise ValueError("item not found")
         if row["seller_id"] != seller_id:
-            raise ValueError("只能修改自己发布的商品")
+            raise ValueError("you can only edit your own items")
         cur = conn.execute("UPDATE item SET price = ? WHERE item_id = ?", (price_value, item_id))
         if cur.rowcount == 0:
-            raise ValueError("未找到该商品")
+            raise ValueError("item not found")
+
+
+def update_item_details_by_seller(
+    conn,
+    item_id: str,
+    seller_id: str,
+    item_name: str,
+    category: str | None,
+    price: str,
+    seller_description: str | None,
+    image_path: str | None,
+) -> None:
+    item_id = _ensure_text(item_id.strip(), "item id")
+    seller_id = _ensure_text(seller_id.strip(), "seller id")
+    item_name = _ensure_text(item_name.strip(), "item name")
+    price_value = _parse_price(price)
+
+    with conn:
+        row = conn.execute(
+            "SELECT seller_id, status, image_path FROM item WHERE item_id = ?",
+            (item_id,),
+        ).fetchone()
+        if row is None:
+            raise ValueError("item not found")
+        if row["seller_id"] != seller_id:
+            raise ValueError("you can only edit your own items")
+        if int(row["status"]) == 1:
+            raise ValueError("sold item cannot be edited")
+
+        final_image_path = image_path if image_path is not None else row["image_path"]
+        cur = conn.execute(
+            """
+            UPDATE item
+            SET
+                item_name = ?,
+                category = ?,
+                price = ?,
+                seller_description = ?,
+                image_path = ?
+            WHERE item_id = ?
+            """,
+            (
+                item_name,
+                category,
+                price_value,
+                seller_description,
+                final_image_path,
+                item_id,
+            ),
+        )
+        if cur.rowcount == 0:
+            raise ValueError("item not found")
 
 
 def delete_unsold_item_by_seller(conn, item_id: str, seller_id: str) -> None:
-    item_id = _ensure_text(item_id, "商品ID")
-    seller_id = _ensure_text(seller_id, "卖家ID")
+    item_id = _ensure_text(item_id, "item id")
+    seller_id = _ensure_text(seller_id, "seller id")
     conn.execute("BEGIN IMMEDIATE")
     try:
         row = conn.execute("SELECT status, seller_id FROM item WHERE item_id = ?", (item_id,)).fetchone()
         if row is None:
-            raise ValueError("未找到该商品")
+            raise ValueError("item not found")
         if row["seller_id"] != seller_id:
-            raise ValueError("只能删除自己发布的商品")
+            raise ValueError("you can only delete your own items")
         if int(row["status"]) == 1:
-            raise ValueError("已售出商品不能删除")
+            raise ValueError("sold item cannot be deleted")
         conn.execute("DELETE FROM item WHERE item_id = ?", (item_id,))
         conn.commit()
     except Exception:

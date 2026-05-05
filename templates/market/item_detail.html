@@ -1,4 +1,4 @@
-{% extends "market/base.html" %}
+﻿{% extends "market/base.html" %}
 
 {% block content %}
 <section class="panel detail-panel">
@@ -15,7 +15,7 @@
       <h2>{{ item.item_name }}</h2>
       <p class="muted">{{ item.category }} · 卖家 {{ item.seller_name }} ({{ item.seller_id }})</p>
       <p class="desc">{{ item.seller_description }}</p>
-      <p class="detail-price">￥{{ "%.2f"|format(item.price) }}</p>
+      <p class="detail-price">¥{{ "%.2f"|format(item.price) }}</p>
       <p class="muted">
         审核状态：
         {% if item.approval_status == 'approved' %}已通过{% elif item.approval_status == 'pending' %}待审核{% else %}已驳回{% endif %}

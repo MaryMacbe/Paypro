@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import os
 import uuid
@@ -18,11 +18,15 @@ from queries import (
     get_pending_audit_rows,
     get_portal_buyer_feed_payload,
     get_portal_buyer_orders_payload,
+    get_portal_profile_payload,
     get_portal_recommend_payload,
     get_portal_seller_payload,
     get_portal_user,
     get_top_publisher_payload,
+    get_user_buyer_orders_payload,
+    get_user_detail_payload,
     get_user_list_payload,
+    get_user_seller_orders_payload,
 )
 from services import (
     authenticate_user,
@@ -34,8 +38,11 @@ from services import (
     register_user,
     restore_order,
     review_item_submission,
+    update_item_details,
+    update_item_details_by_seller,
     update_item_price,
     update_item_price_by_seller,
+    update_user_profile,
 )
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
@@ -78,7 +85,14 @@ def create_app() -> Flask:
         if role not in {"buyer", "seller"}:
             role = "buyer"
             session["portal_role"] = role
-        return {"user_id": row["user_id"], "user_name": row["user_name"], "phone": row["phone"], "role": role}
+        is_admin = bool(row["is_admin"])
+        return {
+            "user_id": row["user_id"],
+            "user_name": row["user_name"],
+            "phone": row["phone"],
+            "role": role,
+            "is_admin": is_admin,
+        }
 
     def require_actor():
         actor = get_actor()
@@ -151,6 +165,25 @@ def create_app() -> Flask:
             flash(f"更新失败：{exc}", "error")
         return redirect(url_for("admin_items", filter=request.form.get("return_filter", "all")))
 
+    @app.post("/admin/items/update-detail")
+    def admin_items_update_detail():
+        try:
+            update_item_details(
+                db(),
+                item_id=request.form.get("item_id", "").strip(),
+                item_name=request.form.get("item_name", "").strip(),
+                category=request.form.get("category", "").strip() or None,
+                price=request.form.get("price", "").strip(),
+                seller_id=request.form.get("seller_id", "").strip(),
+                seller_description=request.form.get("seller_description", "").strip() or None,
+                image_path=request.form.get("image_path", "").strip() or None,
+                approval_status=request.form.get("approval_status", "").strip() or "approved",
+            )
+            flash("商品详情已更新。", "success")
+        except Exception as exc:  # noqa: BLE001
+            flash(f"更新失败：{exc}", "error")
+        return redirect(url_for("admin_items", filter=request.form.get("return_filter", "all")))
+
     @app.post("/admin/items/delete")
     def admin_items_delete():
         try:
@@ -184,6 +217,36 @@ def create_app() -> Flask:
         payload = get_user_list_payload(db())
         top = get_top_publisher_payload(db())
         return render_template("users.html", payload=payload, top=top)
+
+    @app.post("/admin/users/update")
+    def admin_users_update():
+        try:
+            update_user_profile(
+                db(),
+                user_id=request.form.get("user_id", "").strip(),
+                user_name=request.form.get("user_name", "").strip(),
+                phone=request.form.get("phone", "").strip() or None,
+                is_admin=1 if request.form.get("is_admin", "0").strip() == "1" else 0,
+            )
+            flash("用户信息已更新。", "success")
+        except Exception as exc:  # noqa: BLE001
+            flash(f"更新失败：{exc}", "error")
+        return redirect(url_for("admin_users"))
+
+    @app.get("/admin/users/<user_id>")
+    def admin_user_detail(user_id: str):
+        detail = get_user_detail_payload(db(), user_id)
+        if detail is None:
+            flash("未找到该用户。", "error")
+            return redirect(url_for("admin_users"))
+        buyer_orders = get_user_buyer_orders_payload(db(), user_id)
+        seller_orders = get_user_seller_orders_payload(db(), user_id)
+        return render_template(
+            "user_detail.html",
+            detail=detail,
+            buyer_orders=buyer_orders,
+            seller_orders=seller_orders,
+        )
 
     @app.get("/admin/orders")
     def admin_orders():
@@ -293,7 +356,7 @@ def create_app() -> Flask:
         if role in {"buyer", "seller"}:
             session["portal_role"] = role
         return_to = request.form.get("return_to", "").strip() or "portal_home"
-        if return_to not in {"portal_home", "portal_buyer", "portal_seller"}:
+        if return_to not in {"portal_home", "portal_buyer", "portal_seller", "portal_profile"}:
             return_to = "portal_home"
         _ = actor
         return redirect(url_for(return_to))
@@ -391,6 +454,29 @@ def create_app() -> Flask:
             flash(f"改价失败：{exc}", "error")
         return redirect(url_for("portal_seller"))
 
+    @app.post("/app/seller/update-item")
+    def portal_seller_update_item():
+        actor, redirect_resp = require_actor()
+        if redirect_resp:
+            return redirect_resp
+        try:
+            uploaded = request.files.get("item_image")
+            image_path = save_upload(uploaded) if uploaded and uploaded.filename else None
+            update_item_details_by_seller(
+                db(),
+                item_id=request.form.get("item_id", "").strip(),
+                seller_id=actor["user_id"],
+                item_name=request.form.get("item_name", "").strip(),
+                category=request.form.get("category", "").strip() or None,
+                price=request.form.get("price", "").strip(),
+                seller_description=request.form.get("seller_description", "").strip() or None,
+                image_path=image_path,
+            )
+            flash("商品信息已更新。", "success")
+        except Exception as exc:  # noqa: BLE001
+            flash(f"更新失败：{exc}", "error")
+        return redirect(url_for("portal_seller"))
+
     @app.post("/app/seller/delete")
     def portal_seller_delete():
         actor, redirect_resp = require_actor()
@@ -422,6 +508,34 @@ def create_app() -> Flask:
             item=item,
             current_view="portal_buyer" if actor["role"] == "buyer" else "portal_seller",
         )
+
+    @app.get("/app/profile")
+    def portal_profile():
+        actor, redirect_resp = require_actor()
+        if redirect_resp:
+            return redirect_resp
+        profile = get_portal_profile_payload(db(), actor["user_id"])
+        if profile is None:
+            flash("用户不存在。", "error")
+            return redirect(url_for("portal_login"))
+        return render_template("market/profile.html", actor=actor, profile=profile, current_view="portal_profile")
+
+    @app.post("/app/profile/update")
+    def portal_profile_update():
+        actor, redirect_resp = require_actor()
+        if redirect_resp:
+            return redirect_resp
+        try:
+            update_user_profile(
+                db(),
+                user_id=actor["user_id"],
+                user_name=request.form.get("user_name", "").strip(),
+                phone=request.form.get("phone", "").strip() or None,
+            )
+            flash("个人信息已更新。", "success")
+        except Exception as exc:  # noqa: BLE001
+            flash(f"更新失败：{exc}", "error")
+        return redirect(url_for("portal_profile"))
 
     # Legacy routes
     @app.get("/items")

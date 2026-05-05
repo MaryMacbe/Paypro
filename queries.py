@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from db import fetch_all, fetch_one
 
@@ -8,7 +8,7 @@ def _title_payload(title: str, columns: list[tuple[str, str]], rows):
 
 
 def get_dashboard_payload(conn):
-    rows = {
+    return {
         "total_items": fetch_one(conn, "SELECT COUNT(*) AS value FROM item")["value"],
         "sold_items": fetch_one(conn, "SELECT COUNT(*) AS value FROM item WHERE status = 1")["value"],
         "unsold_items": fetch_one(conn, "SELECT COUNT(*) AS value FROM item WHERE status = 0")["value"],
@@ -16,14 +16,13 @@ def get_dashboard_payload(conn):
         "users": fetch_one(conn, 'SELECT COUNT(*) AS value FROM "user"')["value"],
         "orders": fetch_one(conn, "SELECT COUNT(*) AS value FROM orders")["value"],
     }
-    return rows
 
 
 def get_item_query_payload(conn, query_key: str):
     base_sql = """
         SELECT
             item_id,
-            COALESCE(NULLIF(item_name, ''), '未录入') AS item_name,
+            COALESCE(NULLIF(item_name, ''), '未命名商品') AS item_name,
             COALESCE(NULLIF(category, ''), '未分类') AS category,
             price,
             CASE status WHEN 0 THEN '未售出' ELSE '已售出' END AS status_label,
@@ -35,12 +34,13 @@ def get_item_query_payload(conn, query_key: str):
             COALESCE(NULLIF(seller_id, ''), '未录入') AS seller_id
         FROM item
     """
+
     query_map = {
         "all": ("全部商品", f"{base_sql} ORDER BY item_id"),
-        "unsold": ("查询所有未售出的商品", f"{base_sql} WHERE status = 0 ORDER BY item_id"),
-        "price_gt_30": ("查询价格大于 30 的商品", f"{base_sql} WHERE price > 30 ORDER BY price DESC, item_id"),
-        "living_goods": ("查询“生活用品”类商品", f"{base_sql} WHERE category = '生活用品' ORDER BY item_id"),
-        "u001_items": ("查询 u001 发布的所有商品", f"{base_sql} WHERE seller_id = 'u001' ORDER BY item_id"),
+        "unsold": ("未售出商品", f"{base_sql} WHERE status = 0 ORDER BY item_id"),
+        "price_gt_30": ("价格大于 30", f"{base_sql} WHERE price > 30 ORDER BY price DESC, item_id"),
+        "living_goods": ("生活用品", f"{base_sql} WHERE category = '生活用品' ORDER BY item_id"),
+        "u001_items": ("u001 发布的商品", f"{base_sql} WHERE seller_id = 'u001' ORDER BY item_id"),
         "pending": ("待审核商品", f"{base_sql} WHERE approval_status = 'pending' ORDER BY submitted_at DESC, item_id DESC"),
     }
 
@@ -66,7 +66,7 @@ def get_order_query_payload(conn, query_key: str):
             SELECT
                 o.order_id,
                 COALESCE(NULLIF(o.item_id, ''), '未录入') AS item_id,
-                COALESCE(NULLIF(i.item_name, ''), '未录入') AS item_name,
+                COALESCE(NULLIF(i.item_name, ''), '未命名商品') AS item_name,
                 COALESCE(NULLIF(o.buyer_id, ''), '未录入') AS buyer_id,
                 COALESCE(NULLIF(b.user_name, ''), '未录入') AS buyer_name,
                 COALESCE(NULLIF(i.seller_id, ''), '未录入') AS seller_id,
@@ -90,11 +90,11 @@ def get_order_query_payload(conn, query_key: str):
             ],
         ),
         "sold_buyer": (
-            "查询所有已售商品及其买家姓名",
+            "已售商品及买家",
             """
             SELECT
                 i.item_id,
-                COALESCE(NULLIF(i.item_name, ''), '未录入') AS item_name,
+                COALESCE(NULLIF(i.item_name, ''), '未命名商品') AS item_name,
                 COALESCE(NULLIF(o.buyer_id, ''), '未录入') AS buyer_id,
                 COALESCE(NULLIF(u.user_name, ''), '未录入') AS buyer_name
             FROM item i
@@ -111,11 +111,11 @@ def get_order_query_payload(conn, query_key: str):
             ],
         ),
         "order_detail": (
-            "查询每个订单：商品名 + 买家名 + 日期",
+            "每个订单详情",
             """
             SELECT
                 o.order_id,
-                COALESCE(NULLIF(i.item_name, ''), '未录入') AS item_name,
+                COALESCE(NULLIF(i.item_name, ''), '未命名商品') AS item_name,
                 COALESCE(NULLIF(u.user_name, ''), '未录入') AS buyer_name,
                 o.order_date
             FROM orders o
@@ -131,11 +131,11 @@ def get_order_query_payload(conn, query_key: str):
             ],
         ),
         "u001_check": (
-            "查询卖家是 u001 的商品是否被购买",
+            "u001 商品购买情况",
             """
             SELECT
                 i.item_id,
-                COALESCE(NULLIF(i.item_name, ''), '未录入') AS item_name,
+                COALESCE(NULLIF(i.item_name, ''), '未命名商品') AS item_name,
                 CASE WHEN o.item_id IS NULL THEN '未购买' ELSE '已购买' END AS purchase_status,
                 COALESCE(NULLIF(o.buyer_id, ''), '未录入') AS buyer_id,
                 COALESCE(NULLIF(u.user_name, ''), '未录入') AS buyer_name
@@ -168,7 +168,7 @@ def get_order_management_rows(conn):
             o.order_id,
             o.order_date,
             COALESCE(NULLIF(o.item_id, ''), '未录入') AS item_id,
-            COALESCE(NULLIF(i.item_name, ''), '未录入') AS item_name,
+            COALESCE(NULLIF(i.item_name, ''), '未命名商品') AS item_name,
             COALESCE(NULLIF(o.buyer_id, ''), '未录入') AS buyer_id,
             COALESCE(NULLIF(b.user_name, ''), '未录入') AS buyer_name,
             COALESCE(NULLIF(i.seller_id, ''), '未录入') AS seller_id,
@@ -189,20 +189,21 @@ def get_user_list_payload(conn):
         SELECT
             user_id,
             COALESCE(NULLIF(user_name, ''), '未录入') AS user_name,
-            COALESCE(NULLIF(phone, ''), '未填写') AS phone
+            COALESCE(NULLIF(phone, ''), '未填写') AS phone,
+            CASE WHEN COALESCE(is_admin, 0) = 1 THEN 'admin' ELSE 'user' END AS role_label
         FROM "user"
         ORDER BY user_id
         """,
     )
     return _title_payload(
         "用户列表",
-        [("user_id", "用户ID"), ("user_name", "用户名"), ("phone", "电话")],
+        [("user_id", "用户ID"), ("user_name", "用户名"), ("phone", "电话"), ("role_label", "角色")],
         rows,
     )
 
 
 def get_top_publisher_payload(conn):
-    row = fetch_one(
+    return fetch_one(
         conn,
         """
         SELECT
@@ -216,7 +217,6 @@ def get_top_publisher_payload(conn):
         LIMIT 1
         """,
     )
-    return row
 
 
 def get_analytics_payload(conn):
@@ -296,7 +296,8 @@ def get_portal_user(conn, user_id: str):
         SELECT
             user_id,
             COALESCE(NULLIF(user_name, ''), user_id) AS user_name,
-            COALESCE(NULLIF(phone, ''), '未填写') AS phone
+            COALESCE(NULLIF(phone, ''), '未填写') AS phone,
+            COALESCE(is_admin, 0) AS is_admin
         FROM "user"
         WHERE user_id = ?
         """,
@@ -397,9 +398,9 @@ def get_portal_seller_payload(conn, seller_id: str):
                 WHEN 'approved' THEN '已通过'
                 ELSE '已驳回'
             END AS approval_label,
-            COALESCE(NULLIF(i.audit_comment, ''), '—') AS audit_comment,
-            COALESCE(NULLIF(b.user_name, ''), o.buyer_id, '—') AS buyer_name,
-            COALESCE(NULLIF(o.order_date, ''), '—') AS order_date
+            COALESCE(NULLIF(i.audit_comment, ''), '-') AS audit_comment,
+            COALESCE(NULLIF(b.user_name, ''), o.buyer_id, '-') AS buyer_name,
+            COALESCE(NULLIF(o.order_date, ''), '-') AS order_date
         FROM item i
         LEFT JOIN orders o ON o.item_id = i.item_id
         LEFT JOIN "user" b ON b.user_id = o.buyer_id
@@ -440,8 +441,8 @@ def get_item_detail_payload(conn, item_id: str):
             i.image_path,
             COALESCE(NULLIF(s.user_name, ''), i.seller_id, '匿名卖家') AS seller_name,
             COALESCE(NULLIF(i.seller_id, ''), '未知') AS seller_id,
-            COALESCE(NULLIF(o.order_date, ''), '—') AS order_date,
-            COALESCE(NULLIF(b.user_name, ''), o.buyer_id, '—') AS buyer_name
+            COALESCE(NULLIF(o.order_date, ''), '-') AS order_date,
+            COALESCE(NULLIF(b.user_name, ''), o.buyer_id, '-') AS buyer_name
         FROM item i
         LEFT JOIN "user" s ON s.user_id = i.seller_id
         LEFT JOIN orders o ON o.item_id = i.item_id
@@ -472,3 +473,159 @@ def get_pending_audit_rows(conn):
         ORDER BY i.submitted_at ASC, i.item_id ASC
         """,
     )
+
+
+def get_user_detail_payload(conn, user_id: str):
+    user = fetch_one(
+        conn,
+        """
+        SELECT
+            user_id,
+            COALESCE(NULLIF(user_name, ''), '未命名用户') AS user_name,
+            COALESCE(NULLIF(phone, ''), '未填写') AS phone,
+            COALESCE(is_admin, 0) AS is_admin
+        FROM "user"
+        WHERE user_id = ?
+        """,
+        (user_id,),
+    )
+    if user is None:
+        return None
+
+    summary = fetch_one(
+        conn,
+        """
+        SELECT
+            (SELECT COUNT(*) FROM orders WHERE buyer_id = ?) AS buy_count,
+            (
+                SELECT COUNT(*)
+                FROM orders o
+                JOIN item i ON i.item_id = o.item_id
+                WHERE i.seller_id = ?
+            ) AS sell_count
+        """,
+        (user_id, user_id),
+    )
+    return {"user": user, "summary": summary}
+
+
+def get_user_buyer_orders_payload(conn, user_id: str):
+    return fetch_all(
+        conn,
+        """
+        SELECT
+            o.order_id,
+            o.order_date,
+            COALESCE(NULLIF(i.item_id, ''), '未知商品') AS item_id,
+            COALESCE(NULLIF(i.item_name, ''), '未命名商品') AS item_name,
+            COALESCE(NULLIF(i.seller_id, ''), '未知卖家') AS seller_id,
+            COALESCE(NULLIF(s.user_name, ''), i.seller_id, '匿名卖家') AS seller_name,
+            COALESCE(i.price, 0) AS price
+        FROM orders o
+        LEFT JOIN item i ON i.item_id = o.item_id
+        LEFT JOIN "user" s ON s.user_id = i.seller_id
+        WHERE o.buyer_id = ?
+        ORDER BY o.order_date DESC, o.order_id DESC
+        """,
+        (user_id,),
+    )
+
+
+def get_user_seller_orders_payload(conn, user_id: str):
+    return fetch_all(
+        conn,
+        """
+        SELECT
+            o.order_id,
+            o.order_date,
+            COALESCE(NULLIF(i.item_id, ''), '未知商品') AS item_id,
+            COALESCE(NULLIF(i.item_name, ''), '未命名商品') AS item_name,
+            COALESCE(NULLIF(o.buyer_id, ''), '未知买家') AS buyer_id,
+            COALESCE(NULLIF(b.user_name, ''), o.buyer_id, '匿名买家') AS buyer_name,
+            COALESCE(i.price, 0) AS price
+        FROM item i
+        JOIN orders o ON o.item_id = i.item_id
+        LEFT JOIN "user" b ON b.user_id = o.buyer_id
+        WHERE i.seller_id = ?
+        ORDER BY o.order_date DESC, o.order_id DESC
+        """,
+        (user_id,),
+    )
+
+
+def get_portal_profile_payload(conn, user_id: str):
+    user = fetch_one(
+        conn,
+        """
+        SELECT
+            user_id,
+            COALESCE(NULLIF(user_name, ''), user_id) AS user_name,
+            phone,
+            COALESCE(is_admin, 0) AS is_admin
+        FROM "user"
+        WHERE user_id = ?
+        """,
+        (user_id,),
+    )
+    if user is None:
+        return None
+
+    summary = fetch_one(
+        conn,
+        """
+        SELECT
+            (SELECT COUNT(*) FROM orders WHERE buyer_id = ?) AS buyer_order_count,
+            (
+                SELECT COUNT(*)
+                FROM orders o
+                JOIN item i ON i.item_id = o.item_id
+                WHERE i.seller_id = ?
+            ) AS seller_order_count
+        """,
+        (user_id, user_id),
+    )
+
+    buyer_orders = fetch_all(
+        conn,
+        """
+        SELECT
+            o.order_id,
+            o.order_date,
+            COALESCE(NULLIF(i.item_id, ''), '-') AS item_id,
+            COALESCE(NULLIF(i.item_name, ''), '未命名商品') AS item_name,
+            COALESCE(NULLIF(s.user_name, ''), i.seller_id, '匿名卖家') AS seller_name,
+            COALESCE(i.price, 0) AS price
+        FROM orders o
+        LEFT JOIN item i ON i.item_id = o.item_id
+        LEFT JOIN "user" s ON s.user_id = i.seller_id
+        WHERE o.buyer_id = ?
+        ORDER BY o.order_date DESC, o.order_id DESC
+        """,
+        (user_id,),
+    )
+
+    seller_orders = fetch_all(
+        conn,
+        """
+        SELECT
+            o.order_id,
+            o.order_date,
+            COALESCE(NULLIF(i.item_id, ''), '-') AS item_id,
+            COALESCE(NULLIF(i.item_name, ''), '未命名商品') AS item_name,
+            COALESCE(NULLIF(b.user_name, ''), o.buyer_id, '匿名买家') AS buyer_name,
+            COALESCE(i.price, 0) AS price
+        FROM item i
+        JOIN orders o ON o.item_id = i.item_id
+        LEFT JOIN "user" b ON b.user_id = o.buyer_id
+        WHERE i.seller_id = ?
+        ORDER BY o.order_date DESC, o.order_id DESC
+        """,
+        (user_id,),
+    )
+
+    return {
+        "user": user,
+        "summary": summary,
+        "buyer_orders": buyer_orders,
+        "seller_orders": seller_orders,
+    }

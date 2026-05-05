@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
@@ -14,9 +14,12 @@
         <h1>校园闲置集市</h1>
       </div>
       <nav class="market-nav">
-        <a href="{{ url_for('portal_buyer') }}" class="{% if actor.role == 'buyer' %}active{% endif %}">买家页</a>
-        <a href="{{ url_for('portal_seller') }}" class="{% if actor.role == 'seller' %}active{% endif %}">卖家页</a>
-        <a href="{{ url_for('admin_home') }}">后台管理</a>
+        <a href="{{ url_for('portal_buyer') }}" class="{% if current_view == 'portal_buyer' %}active{% endif %}">买家页</a>
+        <a href="{{ url_for('portal_seller') }}" class="{% if current_view == 'portal_seller' %}active{% endif %}">卖家页</a>
+        <a href="{{ url_for('portal_profile') }}" class="{% if current_view == 'portal_profile' %}active{% endif %}">我的详情</a>
+        {% if actor.is_admin %}
+          <a href="{{ url_for('admin_home') }}">后台管理</a>
+        {% endif %}
       </nav>
       <div class="account-box">
         <p>{{ actor.user_name }} ({{ actor.user_id }})</p>

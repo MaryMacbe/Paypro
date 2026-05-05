@@ -1,0 +1,100 @@
+﻿{% extends "base.html" %}
+
+{% block content %}
+<section class="card">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">用户详情</p>
+      <h2>{{ detail.user.user_name }}（{{ detail.user.user_id }}）</h2>
+      <p class="muted">电话：{{ detail.user.phone }}</p>
+    </div>
+    <a href="{{ url_for('admin_users') }}">返回用户列表</a>
+  </div>
+  <div class="stat-row" style="margin-top: 14px;">
+    <div class="stat">
+      <span>作为买家的订单数</span>
+      <strong>{{ detail.summary.buy_count }}</strong>
+    </div>
+    <div class="stat">
+      <span>作为卖家的成交单数</span>
+      <strong>{{ detail.summary.sell_count }}</strong>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h3>用户作为买家的订单</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>订单ID</th>
+          <th>日期</th>
+          <th>商品ID</th>
+          <th>商品名</th>
+          <th>卖家ID</th>
+          <th>卖家名</th>
+          <th>金额</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if buyer_orders %}
+          {% for row in buyer_orders %}
+            <tr>
+              <td>{{ row.order_id }}</td>
+              <td>{{ row.order_date }}</td>
+              <td>{{ row.item_id }}</td>
+              <td>{{ row.item_name }}</td>
+              <td>{{ row.seller_id }}</td>
+              <td>{{ row.seller_name }}</td>
+              <td>{{ row.price }}</td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7">暂无买家订单</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h3>用户作为卖家的成交订单</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>订单ID</th>
+          <th>日期</th>
+          <th>商品ID</th>
+          <th>商品名</th>
+          <th>买家ID</th>
+          <th>买家名</th>
+          <th>金额</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if seller_orders %}
+          {% for row in seller_orders %}
+            <tr>
+              <td>{{ row.order_id }}</td>
+              <td>{{ row.order_date }}</td>
+              <td>{{ row.item_id }}</td>
+              <td>{{ row.item_name }}</td>
+              <td>{{ row.buyer_id }}</td>
+              <td>{{ row.buyer_name }}</td>
+              <td>{{ row.price }}</td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7">暂无卖家成交订单</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

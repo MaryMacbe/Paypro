@@ -1,0 +1,92 @@
+﻿{% extends "market/base.html" %}
+
+{% block content %}
+<section class="panel">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">用户详情页</p>
+      <h2>{{ profile.user.user_name }}（{{ profile.user.user_id }}）</h2>
+      <p class="muted">在这里可以修改个人信息，并查看与你相关的订单。</p>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('portal_profile_update') }}" class="stack-form" style="max-width: 460px; margin-top: 10px;">
+    <label>用户名
+      <input name="user_name" value="{{ profile.user.user_name }}" required>
+    </label>
+    <label>电话
+      <input name="phone" value="{{ profile.user.phone or '' }}" placeholder="可选">
+    </label>
+    <button type="submit">保存个人信息</button>
+  </form>
+
+  <div class="stats" style="margin-top: 14px;">
+    <div><span>买家订单数</span><strong>{{ profile.summary.buyer_order_count or 0 }}</strong></div>
+    <div><span>卖家成交单数</span><strong>{{ profile.summary.seller_order_count or 0 }}</strong></div>
+  </div>
+</section>
+
+<section class="panel">
+  <h3>我作为买家的订单</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>订单ID</th>
+          <th>日期</th>
+          <th>商品ID</th>
+          <th>商品名</th>
+          <th>卖家</th>
+          <th>金额</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in profile.buyer_orders %}
+        <tr>
+          <td>{{ row.order_id }}</td>
+          <td>{{ row.order_date }}</td>
+          <td>{{ row.item_id }}</td>
+          <td>{{ row.item_name }}</td>
+          <td>{{ row.seller_name }}</td>
+          <td>¥{{ "%.2f"|format(row.price or 0) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">暂无买家订单</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h3>我作为卖家的成交订单</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>订单ID</th>
+          <th>日期</th>
+          <th>商品ID</th>
+          <th>商品名</th>
+          <th>买家</th>
+          <th>金额</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in profile.seller_orders %}
+        <tr>
+          <td>{{ row.order_id }}</td>
+          <td>{{ row.order_date }}</td>
+          <td>{{ row.item_id }}</td>
+          <td>{{ row.item_name }}</td>
+          <td>{{ row.buyer_name }}</td>
+          <td>¥{{ "%.2f"|format(row.price or 0) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">暂无卖家成交订单</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

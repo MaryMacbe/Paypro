@@ -1,28 +1,76 @@
-{% extends "base.html" %}
-{% from "_macros.html" import table %}
+﻿{% extends "base.html" %}
 
 {% block content %}
 <section class="card">
-  <p class="eyebrow">用户页面</p>
+  <p class="eyebrow">用户管理</p>
   <h2>用户列表</h2>
-  {{ table(payload.columns, payload.rows) }}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>用户ID</th>
+          <th>用户名</th>
+          <th>电话</th>
+          <th>角色</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if payload.rows %}
+          {% for row in payload.rows %}
+            <tr>
+              <td>{{ row.user_id }}</td>
+              <td>{{ row.user_name }}</td>
+              <td>{{ row.phone }}</td>
+              <td>{{ row.role_label }}</td>
+              <td><a href="{{ url_for('admin_user_detail', user_id=row.user_id) }}">查看详情</a></td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="5">暂无用户数据</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h3>修改用户信息（后台）</h3>
+  <form method="post" action="{{ url_for('admin_users_update') }}" class="stack-form narrow">
+    <label>用户ID<input type="text" name="user_id" placeholder="例如 u001" required></label>
+    <label>用户名<input type="text" name="user_name" placeholder="请输入新用户名" required></label>
+    <label>电话<input type="text" name="phone" placeholder="可留空"></label>
+    <label>管理员权限
+      <select name="is_admin">
+        <option value="0">普通用户</option>
+        <option value="1">管理员</option>
+      </select>
+    </label>
+    <button type="submit">保存修改</button>
+  </form>
 </section>
 
 <section class="card">
   <h3>发布商品最多的用户</h3>
-  <div class="stat-row">
-    <div class="stat">
-      <span>用户ID</span>
-      <strong>{{ top.user_id }}</strong>
+  {% if top %}
+    <div class="stat-row">
+      <div class="stat">
+        <span>用户ID</span>
+        <strong>{{ top.user_id }}</strong>
+      </div>
+      <div class="stat">
+        <span>用户名</span>
+        <strong>{{ top.user_name }}</strong>
+      </div>
+      <div class="stat">
+        <span>发布数量</span>
+        <strong>{{ top.item_count }}</strong>
+      </div>
     </div>
-    <div class="stat">
-      <span>用户名</span>
-      <strong>{{ top.user_name }}</strong>
-    </div>
-    <div class="stat">
-      <span>发布数量</span>
-      <strong>{{ top.item_count }}</strong>
-    </div>
-  </div>
+  {% else %}
+    <p class="muted">暂无统计数据</p>
+  {% endif %}
 </section>
 {% endblock %}
