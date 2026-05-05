@@ -18,7 +18,14 @@ def get_dashboard_payload(conn):
     }
 
 
-def get_item_query_payload(conn, query_key: str):
+def get_item_query_payload(
+    conn,
+    query_key: str,
+    min_price: str | None = None,
+    max_price: str | None = None,
+    category: str | None = None,
+    seller_id: str | None = None,
+):
     base_sql = """
         SELECT
             item_id,
@@ -34,18 +41,66 @@ def get_item_query_payload(conn, query_key: str):
             COALESCE(NULLIF(seller_id, ''), '未录入') AS seller_id
         FROM item
     """
+    where_clauses: list[str] = []
+    params: list[object] = []
+    title = "全部商品"
 
-    query_map = {
-        "all": ("全部商品", f"{base_sql} ORDER BY item_id"),
-        "unsold": ("未售出商品", f"{base_sql} WHERE status = 0 ORDER BY item_id"),
-        "price_gt_30": ("价格大于 30", f"{base_sql} WHERE price > 30 ORDER BY price DESC, item_id"),
-        "living_goods": ("生活用品", f"{base_sql} WHERE category = '生活用品' ORDER BY item_id"),
-        "u001_items": ("u001 发布的商品", f"{base_sql} WHERE seller_id = 'u001' ORDER BY item_id"),
-        "pending": ("待审核商品", f"{base_sql} WHERE approval_status = 'pending' ORDER BY submitted_at DESC, item_id DESC"),
-    }
+    if query_key == "unsold":
+        title = "未售出商品"
+        where_clauses.append("status = 0")
+    elif query_key == "sold":
+        title = "已售出商品"
+        where_clauses.append("status = 1")
+    elif query_key == "price_gt_30":
+        title = "价格大于 30"
+        where_clauses.append("price > 30")
+    elif query_key == "pending":
+        title = "待审核商品"
+        where_clauses.append("approval_status = 'pending'")
+    elif query_key == "price_custom":
+        title = "按价格区间查询"
+        if min_price:
+            try:
+                min_value = float(min_price)
+            except ValueError as exc:
+                raise ValueError("最低价格必须是数字") from exc
+            where_clauses.append("price >= ?")
+            params.append(min_value)
+            title += f" (>= {min_value:g})"
+        if max_price:
+            try:
+                max_value = float(max_price)
+            except ValueError as exc:
+                raise ValueError("最高价格必须是数字") from exc
+            where_clauses.append("price <= ?")
+            params.append(max_value)
+            title += f" (<= {max_value:g})"
+        if min_price and max_price and float(min_price) > float(max_price):
+            raise ValueError("最低价格不能大于最高价格")
+    elif query_key == "category_custom":
+        title = "按分类查询"
+        if category:
+            where_clauses.append("category = ?")
+            params.append(category)
+            title += f" ({category})"
+    elif query_key == "seller_custom":
+        title = "按卖家查询"
+        if seller_id:
+            where_clauses.append("seller_id = ?")
+            params.append(seller_id)
+            title += f" ({seller_id})"
 
-    title, sql = query_map.get(query_key, query_map["all"])
-    rows = fetch_all(conn, sql)
+    sql = base_sql
+    if where_clauses:
+        sql += " WHERE " + " AND ".join(where_clauses)
+    if query_key == "pending":
+        sql += " ORDER BY submitted_at DESC, item_id DESC"
+    elif query_key in {"price_gt_30", "price_custom"}:
+        sql += " ORDER BY price DESC, item_id"
+    else:
+        sql += " ORDER BY item_id"
+
+    rows = fetch_all(conn, sql, tuple(params))
     columns = [
         ("item_id", "商品ID"),
         ("item_name", "商品名"),
@@ -56,6 +111,30 @@ def get_item_query_payload(conn, query_key: str):
         ("seller_id", "卖家ID"),
     ]
     return _title_payload(title, columns, rows)
+
+
+def get_item_filter_options(conn):
+    category_rows = fetch_all(
+        conn,
+        """
+        SELECT DISTINCT category
+        FROM item
+        WHERE category IS NOT NULL AND category <> ''
+        ORDER BY category
+        """,
+    )
+    seller_rows = fetch_all(
+        conn,
+        """
+        SELECT user_id, COALESCE(NULLIF(user_name, ''), user_id) AS user_name
+        FROM "user"
+        ORDER BY user_id
+        """,
+    )
+    return {
+        "categories": [row["category"] for row in category_rows],
+        "sellers": [{"user_id": row["user_id"], "user_name": row["user_name"]} for row in seller_rows],
+    }
 
 
 def get_order_query_payload(conn, query_key: str):

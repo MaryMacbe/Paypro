@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% from "_macros.html" import table %}
 
 {% block content %}
@@ -24,15 +24,30 @@
   {{ table(payload.columns, payload.rows) }}
 </section>
 
-<section class="card">
-  <h3>购买商品</h3>
-  <form method="post" action="{{ url_for('admin_orders_purchase') }}" class="stack-form narrow">
-    <input type="hidden" name="return_filter" value="{{ query_key }}">
-    <label>商品ID<input name="item_id" required></label>
-    <label>买家ID<input name="buyer_id" required></label>
-    <label>日期<input name="order_date" type="date"></label>
-    <button type="submit">购买</button>
-  </form>
+<section class="grid-2">
+  <div class="card">
+    <h3>购买商品</h3>
+    <form method="post" action="{{ url_for('admin_orders_purchase') }}" class="stack-form narrow">
+      <input type="hidden" name="return_filter" value="{{ query_key }}">
+      <label>商品ID<input name="item_id" required></label>
+      <label>买家ID<input name="buyer_id" required></label>
+      <label>日期<input name="order_date" type="date"></label>
+      <button type="submit">购买</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>修改订单</h3>
+    <form method="post" action="{{ url_for('admin_orders_update') }}" class="stack-form narrow">
+      <input type="hidden" name="return_filter" value="{{ query_key }}">
+      <label>目标订单ID（仅定位，不会修改）<input name="order_id" required></label>
+      <label>新商品ID（可留空保持原商品）<input name="item_id" placeholder="例如 i001"></label>
+      <label>新买家ID<input name="buyer_id" required></label>
+      <label>新日期（可留空保持原日期）<input name="order_date" type="date"></label>
+      <button type="submit">保存订单修改</button>
+    </form>
+    <p class="muted">说明：修改商品ID时，会自动把旧商品恢复为未售出，并将新商品标记为已售出。</p>
+  </div>
 </section>
 
 <section class="card">
@@ -60,6 +75,7 @@
           <td>{{ row.seller_name }} ({{ row.seller_id }})</td>
           <td>
             <form method="post" action="{{ url_for('admin_orders_restore') }}">
+              <input type="hidden" name="return_filter" value="{{ query_key }}">
               <input type="hidden" name="order_id" value="{{ row.order_id }}">
               <button type="submit">还原订单</button>
             </form>

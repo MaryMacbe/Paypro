@@ -12,6 +12,7 @@ from queries import (
     get_analytics_payload,
     get_dashboard_payload,
     get_item_detail_payload,
+    get_item_filter_options,
     get_item_query_payload,
     get_order_management_rows,
     get_order_query_payload,
@@ -38,6 +39,7 @@ from services import (
     register_user,
     restore_order,
     review_item_submission,
+    update_order,
     update_item_details,
     update_item_details_by_seller,
     update_item_price,
@@ -130,8 +132,26 @@ def create_app() -> Flask:
     @app.get("/admin/items")
     def admin_items():
         query_key = current_filter("filter")
-        payload = get_item_query_payload(db(), query_key)
-        return render_template("items.html", payload=payload, query_key=query_key)
+        filters = {
+            "min_price": request.args.get("min_price", "").strip(),
+            "max_price": request.args.get("max_price", "").strip(),
+            "category": request.args.get("category", "").strip(),
+            "seller_id": request.args.get("seller_id", "").strip(),
+        }
+        try:
+            payload = get_item_query_payload(
+                db(),
+                query_key,
+                min_price=filters["min_price"] or None,
+                max_price=filters["max_price"] or None,
+                category=filters["category"] or None,
+                seller_id=filters["seller_id"] or None,
+            )
+        except Exception as exc:  # noqa: BLE001
+            flash(f"查询失败：{exc}", "error")
+            payload = get_item_query_payload(db(), "all")
+        options = get_item_filter_options(db())
+        return render_template("items.html", payload=payload, query_key=query_key, filters=filters, options=options)
 
     @app.post("/admin/items/create")
     def admin_items_create():
@@ -276,6 +296,21 @@ def create_app() -> Flask:
             flash("订单已还原，商品恢复为未购买状态。", "success")
         except Exception as exc:  # noqa: BLE001
             flash(f"订单还原失败：{exc}", "error")
+        return redirect(url_for("admin_orders", filter=request.form.get("return_filter", "all")))
+
+    @app.post("/admin/orders/update")
+    def admin_orders_update():
+        try:
+            update_order(
+                db(),
+                order_id=request.form.get("order_id", "").strip(),
+                buyer_id=request.form.get("buyer_id", "").strip(),
+                order_date=request.form.get("order_date", "").strip() or None,
+                item_id=request.form.get("item_id", "").strip() or None,
+            )
+            flash("订单已更新。", "success")
+        except Exception as exc:  # noqa: BLE001
+            flash(f"订单更新失败：{exc}", "error")
         return redirect(url_for("admin_orders", filter=request.form.get("return_filter", "all")))
 
     @app.get("/admin/analytics")

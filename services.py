@@ -315,6 +315,68 @@ def restore_order(conn, order_id: str) -> None:
         raise
 
 
+def update_order(
+    conn,
+    order_id: str,
+    buyer_id: str,
+    order_date: str | None = None,
+    item_id: str | None = None,
+) -> None:
+    order_id = _ensure_text(order_id.strip(), "order id")
+    buyer_id = _ensure_text(buyer_id.strip(), "buyer id")
+    final_item_id_input = item_id.strip() if item_id and item_id.strip() else None
+
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        row = conn.execute(
+            "SELECT order_id, item_id, order_date FROM orders WHERE order_id = ?",
+            (order_id,),
+        ).fetchone()
+        if row is None:
+            raise ValueError("order not found")
+
+        buyer = conn.execute('SELECT user_id FROM "user" WHERE user_id = ?', (buyer_id,)).fetchone()
+        if buyer is None:
+            raise ValueError("buyer not found")
+
+        final_order_date = order_date.strip() if order_date and order_date.strip() else row["order_date"]
+        current_item_id = row["item_id"]
+        final_item_id = final_item_id_input if final_item_id_input is not None else current_item_id
+
+        if final_item_id is not None:
+            item_row = conn.execute(
+                "SELECT status, approval_status FROM item WHERE item_id = ?",
+                (final_item_id,),
+            ).fetchone()
+            if item_row is None:
+                raise ValueError("item not found")
+            if final_item_id != current_item_id:
+                if conn.execute(
+                    "SELECT 1 FROM orders WHERE item_id = ? AND order_id <> ?",
+                    (final_item_id, order_id),
+                ).fetchone():
+                    raise ValueError("order for this item already exists")
+                if item_row["approval_status"] != "approved":
+                    raise ValueError("new item is not approved")
+
+        cur = conn.execute(
+            "UPDATE orders SET item_id = ?, buyer_id = ?, order_date = ? WHERE order_id = ?",
+            (final_item_id, buyer_id, final_order_date, order_id),
+        )
+        if cur.rowcount == 0:
+            raise ValueError("order not found")
+
+        if final_item_id != current_item_id:
+            if current_item_id:
+                conn.execute("UPDATE item SET status = 0 WHERE item_id = ?", (current_item_id,))
+            if final_item_id:
+                conn.execute("UPDATE item SET status = 1 WHERE item_id = ?", (final_item_id,))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
+
 def create_item_by_seller(
     conn,
     item_name: str,
